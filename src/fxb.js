@@ -156,21 +156,25 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
     // Special keys (textNodeName, cdataPropName, commentPropName, attributeNamePrefix,
     // attributesGroupName, "?" PI tags) are exempt — they are builder-internal conventions,
     // not user-supplied XML names.
-    // A prefixed key is an attribute only if its value can be written as one.
-    // Objects (including Date) and arrays are written as tags, so check them as tag names.
-    const value = jObj[key];
-    const canBeAttribute = value === null || typeof value !== 'object';
+    // Without sanitizeName every key is used as-is.
+    let resolvedKey = key;
+    if (this.options.sanitizeName) {
+      // A prefixed key is an attribute only if its value can be written as one.
+      // Objects (including Date) and arrays are written as tags, so check them as tag names.
+      const value = jObj[key];
+      const canBeAttribute = value === null || typeof value !== 'object';
 
-    const isSpecialKey = key === this.options.textNodeName
-      || key === this.options.cdataPropName
-      || key === this.options.commentPropName
-      || (this.options.attributesGroupName && key === this.options.attributesGroupName)
-      || (canBeAttribute && this.isAttribute(key));
-    //|| key[0] === '?';
+      const isSpecialKey = key === this.options.textNodeName
+        || key === this.options.cdataPropName
+        || key === this.options.commentPropName
+        || (this.options.attributesGroupName && key === this.options.attributesGroupName)
+        || (canBeAttribute && this.isAttribute(key));
+      //|| key[0] === '?';
 
-    const resolvedKey = isSpecialKey
-      ? key
-      : resolveName(key, false, this.options, matcher, qNameValidator);
+      if (!isSpecialKey) {
+        resolvedKey = resolveName(key, false, this.options, matcher, qNameValidator);
+      }
+    }
 
     if (typeof jObj[key] === 'undefined') {
       // supress undefined node only if it is not an attribute
