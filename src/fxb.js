@@ -221,6 +221,9 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
       const arrLen = jObj[key].length;
       let listTagVal = "";
       let listTagAttr = "";
+      // CDATA and comments are not tags, so there is nothing to group them under
+      const oneListGroup = this.options.oneListGroup
+        && key !== this.options.cdataPropName && key !== this.options.commentPropName;
       for (let j = 0; j < arrLen; j++) {
         const item = jObj[key][j];
         if (typeof item === 'undefined') {
@@ -229,10 +232,10 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
           // Keep null entries in array order
           const nullTag = this.indentate(level) + '<' + resolvedKey
             + (resolvedKey[0] === "?" ? '?' : '/') + this.tagEndChar;
-          if (this.options.oneListGroup) val += nullTag;
+          if (oneListGroup) val += nullTag;
           else listTagVal += nullTag;
         } else if (typeof item === 'object') {
-          if (this.options.oneListGroup) {
+          if (oneListGroup) {
             // Push tag to matcher before recursive call
             matcher.push(resolvedKey);
             const result = this.j2x(item, level + 1, matcher, qNameValidator);
@@ -247,7 +250,7 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
             listTagVal += this.processTextOrObjNode(item, resolvedKey, level, matcher, qNameValidator)
           }
         } else {
-          if (this.options.oneListGroup) {
+          if (oneListGroup) {
             let textValue = this.options.tagValueProcessor(resolvedKey, item);
             textValue = this.replaceEntitiesValue(textValue);
             textValue = valToStr(textValue);
@@ -272,7 +275,7 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
           }
         }
       }
-      if (this.options.oneListGroup) {
+      if (oneListGroup) {
         listTagVal = this.buildObjectNode(listTagVal, resolvedKey, listTagAttr, level);
       }
       val += listTagVal;
