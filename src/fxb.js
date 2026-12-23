@@ -176,7 +176,7 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
       // null attribute should be ignored by the attribute list, but should not cause the tag closing
       if (this.isAttribute(key)) {
         val += '';
-      } else if (resolvedKey === this.options.cdataPropName || resolvedKey === this.options.commentPropName) {
+      } else if (key === this.options.textNodeName || resolvedKey === this.options.cdataPropName || resolvedKey === this.options.commentPropName) {
         val += '';
       } else if (resolvedKey[0] === '?') {
         val += this.indentate(level) + '<' + resolvedKey + '?' + this.tagEndChar;
@@ -225,6 +225,8 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
         const item = jObj[key][j];
         if (typeof item === 'undefined') {
           // supress undefined node
+        } else if (item === null && (key === this.options.cdataPropName || key === this.options.commentPropName)) {
+          // null CDATA and comments are skipped, same as outside of an array
         } else if (item === null) {
           // Keep null entries in array order
           const nullTag = this.indentate(level) + '<' + resolvedKey
@@ -330,7 +332,7 @@ function processTextOrObjNode(object, key, level, matcher, qNameValidator) {
   // buildTextValNode which correctly ignores the text node for "?" tags.
   if (key[0] === '?') {
     return this.buildTextValNode('', key, result.attrStr, level, matcher);
-  } else if (object[this.options.textNodeName] !== undefined && Object.keys(object).length === 1) {
+  } else if (object[this.options.textNodeName] !== undefined && object[this.options.textNodeName] !== null && Object.keys(object).length === 1) {
     return this.buildTextValNode(object[this.options.textNodeName], key, result.attrStr, level, matcher);
   } else {
     return this.buildObjectNode(result.val, key, result.attrStr, level);
