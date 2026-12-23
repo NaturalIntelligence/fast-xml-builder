@@ -283,7 +283,10 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
         const L = Ks.length;
         for (let j = 0; j < L; j++) {
           // Resolve attribute names inside attributesGroupName
-          const resolvedAttr = resolveName(Ks[j], true, this.options, matcher, qNameValidator);
+          const attrName = Ks[j].startsWith(this.options.attributeNamePrefix)
+            ? Ks[j].substring(this.options.attributeNamePrefix.length)
+            : Ks[j];
+          const resolvedAttr = resolveName(attrName, true, this.options, matcher, qNameValidator);
           attrStr += this.buildAttrPairStr(resolvedAttr, valToStr(jObj[key][Ks[j]]), isCurrentStopNode);
         }
       } else {
