@@ -105,6 +105,10 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
 
         if (tagName === options.textNodeName) {
             let tagText = tagObj[rawTagName];
+            if (isNil(tagText)) {
+                matcher.pop();
+                continue;
+            }
             if (!isStopNode) {
                 tagText = options.tagValueProcessor(tagName, tagText);
                 tagText = replaceEntitiesValue(tagText, options);
@@ -118,10 +122,14 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
             matcher.pop();
             continue;
         } else if (tagName === options.cdataPropName) {
+            const val = tagObj[rawTagName][0][options.textNodeName];
+            if (isNil(val)) {
+                matcher.pop();
+                continue;
+            }
             if (isPreviousElementTag) {
                 xmlStr += indentation;
             }
-            const val = tagObj[rawTagName][0][options.textNodeName];
             const safeVal = safeCdata(val);
             xmlStr += `<![CDATA[${safeVal}]]>`;
             isPreviousElementTag = false;
@@ -129,6 +137,10 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
             continue;
         } else if (tagName === options.commentPropName) {
             const val = tagObj[rawTagName][0][options.textNodeName];
+            if (isNil(val)) {
+                matcher.pop();
+                continue;
+            }
             const safeVal = safeComment(val);
             xmlStr += indentation + `<!--${safeVal}-->`;
             isPreviousElementTag = true;
@@ -233,13 +245,15 @@ function getRawContent(arr, options, depth = 0) {
 
         if (tagName === options.textNodeName) {
             // Raw text content - NO processing, NO entity replacement
-            content += valToStr(item[tagName]);
+            if (!isNil(item[tagName])) content += valToStr(item[tagName]);
         } else if (tagName === options.cdataPropName) {
             // CDATA content
-            content += item[tagName][0][options.textNodeName];
+            const val = item[tagName][0][options.textNodeName];
+            if (!isNil(val)) content += val;
         } else if (tagName === options.commentPropName) {
             // Comment content
-            content += item[tagName][0][options.textNodeName];
+            const val = item[tagName][0][options.textNodeName];
+            if (!isNil(val)) content += val;
         } else if (tagName && tagName[0] === "?") {
             // Processing instruction - skip for stopNodes
             continue;
@@ -332,6 +346,10 @@ function checkStopNode(matcher, stopNodeExpressions) {
         }
     }
     return false;
+}
+
+function isNil(val) {
+    return val === undefined || val === null;
 }
 
 function replaceEntitiesValue(textValue, options) {
