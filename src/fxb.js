@@ -316,8 +316,9 @@ function processTextOrObjNode(object, key, level, matcher, qNameValidator) {
 
   if (isStopNode) {
     // For stopNodes, build raw content without entity encoding
-    const rawContent = this.buildRawContent(object, matcher.getDepth());
-    const attrStr = this.buildAttributesForStopNode(object);
+    const jPath = this.options.jPath ? matcher.toString() : matcher;
+    const rawContent = this.buildRawContent(object, matcher.getDepth(), jPath);
+    const attrStr = this.buildAttributesForStopNode(object, jPath);
     matcher.pop();
     return this.buildObjectNode(rawContent, key, attrStr, level);
   }
@@ -372,7 +373,7 @@ Builder.prototype.extractAttributes = function (obj) {
 };
 
 // Build raw content for stopNode without entity encoding
-Builder.prototype.buildRawContent = function (obj, depth = 0) {
+Builder.prototype.buildRawContent = function (obj, depth = 0, jPath) {
   if (this.options.maxNestedTags && depth >= this.options.maxNestedTags) {
     throw new Error("Maximum nested tags exceeded");
   }
@@ -409,8 +410,8 @@ Builder.prototype.buildRawContent = function (obj, depth = 0) {
         if (typeof item === 'string' || typeof item === 'number') {
           content += `<${key}>${item}</${key}>`;
         } else if (typeof item === 'object' && item !== null) {
-          const nestedContent = this.buildRawContent(item, depth + 1);
-          const nestedAttrs = this.buildAttributesForStopNode(item);
+          const nestedContent = this.buildRawContent(item, depth + 1, jPath);
+          const nestedAttrs = this.buildAttributesForStopNode(item, jPath);
           if (nestedContent === '') {
             content += `<${key}${nestedAttrs}/>`;
           } else {
@@ -420,8 +421,8 @@ Builder.prototype.buildRawContent = function (obj, depth = 0) {
       }
     } else if (typeof value === 'object' && value !== null) {
       // Nested object
-      const nestedContent = this.buildRawContent(value, depth + 1);
-      const nestedAttrs = this.buildAttributesForStopNode(value);
+      const nestedContent = this.buildRawContent(value, depth + 1, jPath);
+      const nestedAttrs = this.buildAttributesForStopNode(value, jPath);
       if (nestedContent === '') {
         content += `<${key}${nestedAttrs}/>`;
       } else {
@@ -437,7 +438,7 @@ Builder.prototype.buildRawContent = function (obj, depth = 0) {
 };
 
 // Build attribute string for stopNode (no entity encoding)
-Builder.prototype.buildAttributesForStopNode = function (obj) {
+Builder.prototype.buildAttributesForStopNode = function (obj, jPath) {
   if (!obj || typeof obj !== 'object') return '';
 
   let attrStr = '';
@@ -464,7 +465,7 @@ Builder.prototype.buildAttributesForStopNode = function (obj) {
     for (let key in obj) {
       if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
       const attr = this.isAttribute(key);
-      if (attr) {
+      if (attr && !this.ignoreAttributesFn(attr, jPath)) {
         const val = obj[key];
         if (val === true && this.options.suppressBooleanAttributes) {
           attrStr += ' ' + attr;
