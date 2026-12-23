@@ -1,6 +1,7 @@
 import { Expression, Matcher } from 'path-expression-matcher';
 import { safeComment, safeCdata, escapeAttribute, valToStr, resolveName } from "./util.js";
 import { createValidator } from 'xml-naming';
+import getIgnoreAttributesFn from './ignoreAttributes.js';
 
 const EOL = "\n";
 
@@ -35,6 +36,15 @@ export default function toXml(jArray, options) {
     let indentation = "";
     if (options.format) {
         indentation = EOL;
+    }
+
+    // A list or callback only filters attributes, any other truthy value ignores all of them
+    if (Array.isArray(options.ignoreAttributes) || typeof options.ignoreAttributes === 'function') {
+        options = {
+            ...options,
+            ignoreAttributes: false,
+            ignoreAttributesFn: getIgnoreAttributesFn(options.ignoreAttributes)
+        };
     }
 
     // Pre-compile stopNode expressions for pattern matching
@@ -157,7 +167,7 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
         // If this is a stopNode, get raw content without processing
         let tagValue;
         if (isStopNode) {
-            tagValue = getRawContent(tagObj[rawTagName], options, matcher.getDepth());
+            tagValue = getRawContent(tagObj[rawTagName], options, matcher, matcher.getDepth());
         } else {
             tagValue = arrToStr(tagObj[rawTagName], options, newIdentation, matcher, stopNodeExpressions, qNameValidator);
         }
@@ -214,7 +224,7 @@ function extractAttributeValues(attrMap, options) {
  * Extract raw content from a stopNode without any processing
  * This preserves the content exactly as-is, including special characters
  */
-function getRawContent(arr, options, depth = 0) {
+function getRawContent(arr, options, matcher, depth = 0) {
     if (options.maxNestedTags && depth > options.maxNestedTags) {
         throw new Error("Maximum nested tags exceeded");
     }
@@ -245,8 +255,8 @@ function getRawContent(arr, options, depth = 0) {
             continue;
         } else if (tagName) {
             // Nested tags within stopNode — no sanitizeName, content is raw
-            const attStr = attr_to_str_raw(item[":@"], options);
-            const nestedContent = getRawContent(item[tagName], options, depth + 1);
+            const attStr = attr_to_str_raw(item[":@"], options, matcher);
+            const nestedContent = getRawContent(item[tagName], options, matcher, depth + 1);
 
             if (!nestedContent || nestedContent.length === 0) {
                 content += `<${tagName}${attStr}/>`;
@@ -261,11 +271,12 @@ function getRawContent(arr, options, depth = 0) {
 /**
  * Build attribute string for stopNodes - NO entity replacement
  */
-function attr_to_str_raw(attrMap, options) {
+function attr_to_str_raw(attrMap, options, matcher) {
     let attrStr = "";
     if (attrMap && !options.ignoreAttributes) {
         for (let attr in attrMap) {
             if (!Object.prototype.hasOwnProperty.call(attrMap, attr)) continue;
+            if (isIgnoredAttribute(attr, options, matcher)) continue;
             // For stopNodes, use raw value without processing
             let attrVal = attrMap[attr];
             if (attrVal === true && options.suppressBooleanAttributes) {
@@ -276,6 +287,15 @@ function attr_to_str_raw(attrMap, options) {
         }
     }
     return attrStr;
+}
+
+/**
+ * Check an attribute against the ignoreAttributes list or callback
+ */
+function isIgnoredAttribute(attr, options, matcher) {
+    if (!options.ignoreAttributesFn) return false;
+    const jPath = options.jPath ? matcher.toString() : matcher;
+    return options.ignoreAttributesFn(attr.substr(options.attributeNamePrefix.length), jPath);
 }
 
 function propName(obj) {
@@ -296,6 +316,8 @@ function attr_to_str(attrMap, options, isStopNode, matcher, qNameValidator) {
     if (attrMap && !options.ignoreAttributes) {
         for (let attr in attrMap) {
             if (!Object.prototype.hasOwnProperty.call(attrMap, attr)) continue;
+
+            if (isIgnoredAttribute(attr, options, matcher)) continue;
 
             // Strip prefix to get the clean XML attribute name, then optionally sanitize it
             const cleanAttrName = attr.substr(options.attributeNamePrefix.length);
