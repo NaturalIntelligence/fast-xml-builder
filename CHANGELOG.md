@@ -1,3 +1,13 @@
+**1.3.3** (2026-12-24)
+- Preserve null entry order in repeated nodes (By fhgffy)
+- fix: honor single-character array node names (By fhgffy)
+- fix: build an empty string for null and undefined input (By Marco)
+- fix: build stop nodes with non-string text (By Marco)
+- fix: ignore null grouped attribute values (By Archana Chaurasiya)
+- fix: serialize Date objects inside repeated nodes (By fhgffy)
+- fix: undefined and null for stopNode
+
+
 
 **1.3.2** (2026-11-13)
 - fix: maxNestedTags for stopNodes
