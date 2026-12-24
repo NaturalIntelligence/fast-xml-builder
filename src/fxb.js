@@ -156,11 +156,16 @@ Builder.prototype.j2x = function (jObj, level, matcher, qNameValidator) {
     // Special keys (textNodeName, cdataPropName, commentPropName, attributeNamePrefix,
     // attributesGroupName, "?" PI tags) are exempt — they are builder-internal conventions,
     // not user-supplied XML names.
+    // A prefixed key is an attribute only if its value can be written as one.
+    // Objects (including Date) and arrays are written as tags, so check them as tag names.
+    const value = jObj[key];
+    const canBeAttribute = value === null || typeof value !== 'object';
+
     const isSpecialKey = key === this.options.textNodeName
       || key === this.options.cdataPropName
       || key === this.options.commentPropName
       || (this.options.attributesGroupName && key === this.options.attributesGroupName)
-      || this.isAttribute(key);
+      || (canBeAttribute && this.isAttribute(key));
     //|| key[0] === '?';
 
     const resolvedKey = isSpecialKey

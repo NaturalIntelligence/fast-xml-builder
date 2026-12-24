@@ -405,3 +405,72 @@ describe("sanitizeName - processing instruction and callback result checks", fun
     expect(builder.build({ "1bad": "v" })).toEqual("<fixed>v</fixed>");
   });
 });
+// A prefixed key with an object, array or Date value is written as a tag,
+// so its name must be checked as a tag name.
+describe("sanitizeName: prefixed keys that are written as tags", function () {
+
+    const BAD = "x><script>alert(1)</script><y";
+    const values = {
+        "an object": {},
+        "an array": ["1"],
+        "an array of objects": [{ b: "1" }],
+        "a Date": new Date(0),
+    };
+
+    ["@_", ""].forEach((prefix) => {
+        Object.entries(values).forEach(([label, value]) => {
+            it(`should check ${label} as a tag name with prefix "${prefix}"`, function () {
+                const calls = [];
+                const builder = new XMLBuilder({
+                    ignoreAttributes: false,
+                    attributeNamePrefix: prefix,
+                    sanitizeName: (name, { isAttribute }) => {
+                        calls.push({ name, isAttribute });
+                        return "safe";
+                    },
+                });
+                const output = builder.build({ a: { [prefix + BAD]: value } });
+
+                expect(calls).toEqual([{ name: prefix + BAD, isAttribute: false }]);
+                expect(output).toMatch(/<safe[ >]/);
+                expect(output).not.toContain("<script>");
+            });
+        });
+
+        it(`should let the callback reject the name with prefix "${prefix}"`, function () {
+            const builder = new XMLBuilder({
+                ignoreAttributes: false,
+                attributeNamePrefix: prefix,
+                sanitizeName: () => { throw new Error("rejected"); },
+            });
+            expect(() => builder.build({ a: { [prefix + BAD]: {} } })).toThrowError("rejected");
+        });
+    });
+
+    it("should still check a primitive value as an attribute name", function () {
+        const calls = [];
+        const builder = new XMLBuilder({
+            ignoreAttributes: false,
+            sanitizeName: (name, { isAttribute }) => {
+                calls.push({ name, isAttribute });
+                return "safe";
+            },
+        });
+        expect(builder.build({ a: { "@_b d": "1" } })).toBe('<a safe="1"></a>');
+        expect(calls).toEqual([{ name: "b d", isAttribute: true }]);
+    });
+
+    it("should still ignore null and undefined attributes without checking them", function () {
+        const builder = new XMLBuilder({
+            ignoreAttributes: false,
+            sanitizeName: () => { throw new Error("rejected"); },
+        });
+        expect(builder.build({ a: { "@_b d": null, "@_c d": undefined } })).toBe("<a></a>");
+    });
+
+    it("should not change output when sanitizeName is not set", function () {
+        const builder = new XMLBuilder({ ignoreAttributes: false });
+        expect(builder.build({ a: { "@_b": {} } })).toBe("<a><@_b></@_b></a>");
+        expect(builder.build({ a: { "@_b": ["1"] } })).toBe("<a><@_b>1</@_b></a>");
+    });
+});
