@@ -106,7 +106,7 @@ export default function Builder(options) {
  * Returns '1.0' if no declaration is found.
  */
 function detectXmlVersionFromObj(jObj, options) {
-  const decl = jObj['?xml'];
+  const decl = jObj && jObj['?xml'];
   if (decl && typeof decl === 'object') {
     // attributesGroupName path e.g. { '$$': { '@_version': '1.1' } }
     if (options.attributesGroupName && decl[options.attributesGroupName]) {
