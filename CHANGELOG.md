@@ -1,3 +1,6 @@
+**1.3.4** (2026-12-24)
+- fix: sanitize prefixed keys that are written as tags
+
 **1.3.3** (2026-12-24)
 - Preserve null entry order in repeated nodes (By fhgffy)
 - fix: honor single-character array node names (By fhgffy)
