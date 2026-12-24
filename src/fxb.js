@@ -386,7 +386,8 @@ Builder.prototype.buildRawContent = function (obj, depth = 0) {
 
   // Check if this is a stopNode data from parser: { "#text": "raw xml", "@_attr": "val" }
   if (obj[this.options.textNodeName] !== undefined) {
-    return obj[this.options.textNodeName]; // Return raw text without encoding
+    const text = obj[this.options.textNodeName];
+    return text === null ? '' : valToStr(text); // Return raw text without encoding
   }
 
   // Build raw XML from nested structure
