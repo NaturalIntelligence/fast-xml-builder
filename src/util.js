@@ -8,10 +8,16 @@ export function valToStr(val) {
 }
 
 export function safeComment(val) {
-  return valToStr(val)
+  let out = valToStr(val)
     .replace(/--/g, '- -')   // -- is illegal anywhere in comment content
     .replace(/--/g, '- -')   // handle the scenario when 2 consiucative dashes appears 
     .replace(/-$/, '- ');    // trailing - would form -- with the closing -->
+  // A body that begins with ">" or "-" turns "<!--" into the HTML5
+  // "abrupt closing" forms "<!-->" / "<!--->", which close the comment
+  // immediately when the output is parsed as HTML. Prepend a space so the
+  // first data char can never sit directly after the "<!--".
+  if (out[0] === '>' || out[0] === '-') out = ' ' + out;
+  return out;
 }
 
 export function safeCdata(val) {

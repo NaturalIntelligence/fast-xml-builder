@@ -137,5 +137,25 @@ describe("Comments", function () {
     expect(xmlOutput.replace(/\s+/g, "")).toEqual(expected.replace(/\s+/g, ""));
   });
 
+  it("should not emit an HTML abrupt-closing comment when the value starts with '>'", function () {
+    const builder = new XMLBuilder({ commentPropName: "#comment" });
+    const result = builder.build({ page: { "#comment": "><x>" } });
+    expect(result).not.toContain("<!-->");
+    expect(result).toEqual("<page><!-- ><x>--></page>");
+  });
+
+  it("should not emit an HTML abrupt-closing comment when the value starts with '->'", function () {
+    const builder = new XMLBuilder({ commentPropName: "#comment" });
+    const result = builder.build({ page: { "#comment": "-><x>" } });
+    expect(result).not.toContain("<!--->");
+    expect(result).toEqual("<page><!-- -><x>--></page>");
+  });
+
+  it("should still neutralize a leading '-->' and leave plain comments unchanged", function () {
+    const builder = new XMLBuilder({ commentPropName: "#comment" });
+    expect(builder.build({ page: { "#comment": "-->x" } })).not.toContain("-->x");
+    expect(builder.build({ page: { "#comment": "plain" } })).toEqual("<page><!--plain--></page>");
+  });
+
 });
 
